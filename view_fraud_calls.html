@@ -1,0 +1,173 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+  <title>View Fraud Calls</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    // ✅ Count all phone occurrences from ALL users in localStorage
+    function countAllPhoneOccurrences() {
+      const counts = {};
+      for (let i = 0; i < localStorage.length; i++) {
+        const key = localStorage.key(i);
+        if (key.startsWith('fraudCalls_')) {
+          try {
+            const calls = JSON.parse(localStorage.getItem(key)) || [];
+            calls.forEach(call => {
+              const number = call.phoneNumber;
+              counts[number] = (counts[number] || 0) + 1;
+            });
+          } catch (e) {
+            console.warn(`Skipped corrupted data for key "${key}".`);
+          }
+        }
+      }
+      return counts;
+    }
+
+    // ✅ Display all fraud calls for the logged-in user
+    function displayFraudCalls() {
+      const userEmail = localStorage.getItem('loggedInUser');
+      if (!userEmail) {
+        alert('You are not logged in! Redirecting to login page...');
+        window.location.href = 'login.html';
+        return;
+      }
+
+      document.getElementById('loggedInEmail').textContent = userEmail;
+
+      // Always get the latest counts
+      const allPhoneCounts = countAllPhoneOccurrences();
+      const userKey = 'fraudCalls_' + userEmail;
+      let userCalls = [];
+
+      try {
+        userCalls = JSON.parse(localStorage.getItem(userKey)) || [];
+      } catch (e) {
+        console.error("Invalid user data. Clearing corrupted data.");
+        localStorage.removeItem(userKey);
+      }
+
+      const tableBody = document.getElementById('fraudCallsTableBody');
+      tableBody.innerHTML = '';
+
+      if (userCalls.length === 0) {
+        tableBody.innerHTML = `<tr><td colspan="7" class="py-6 text-center text-gray-500 italic">No fraud calls found.</td></tr>`;
+        return;
+      }
+
+      userCalls.forEach((call, index) => {
+        const reportCount = allPhoneCounts[call.phoneNumber] || 0;
+
+        // ✅ First reporter sees blocked; highlight if multiple reports
+        const isBlocked = reportCount > 1;       // Show blocked for anyone who reported
+        const isMultipleReports = reportCount > 1; // Highlight if multiple users
+
+        const row = document.createElement('tr');
+        row.className = `border-b transition ${isMultipleReports ? 'bg-red-100 text-red-800 font-semibold' : 'hover:bg-slate-100'}`;
+
+        row.innerHTML = `
+          <td class="py-3 px-4">${call.phoneNumber}</td>
+          <td class="py-3 px-4">${call.scamType}</td>
+          <td class="py-3 px-4">${call.description}</td>
+          <td class="py-3 px-4">${call.dateAdded}</td>
+          <td class="py-3 px-4">${call.location}</td>
+          <td class="py-3 px-4 text-center">${reportCount}</td>
+          <td class="py-3 px-4 text-center">
+            ${isBlocked ? `<div class="text-red-600 font-bold mb-2">🚫 Blocked${isMultipleReports ? ' (Multiple reports)' : ''}</div>` : ''}
+            <button onclick="deleteFraudCall(${index})" class="bg-red-600 hover:bg-red-700 text-white px-3 py-1 rounded-full shadow-md transition">
+              Delete
+            </button>
+          </td>
+        `;
+        tableBody.appendChild(row);
+      });
+    }
+
+    // ✅ Delete fraud call entry
+    function deleteFraudCall(index) {
+      const userEmail = localStorage.getItem('loggedInUser');
+      if (!userEmail) {
+        alert('You are not logged in!');
+        window.location.href = 'login.html';
+        return;
+      }
+      if (confirm("Are you sure you want to delete this fraud call?")) {
+        const key = 'fraudCalls_' + userEmail;
+        const fraudCalls = JSON.parse(localStorage.getItem(key)) || [];
+        fraudCalls.splice(index, 1);
+        localStorage.setItem(key, JSON.stringify(fraudCalls));
+
+        // Refresh with updated counts
+        displayFraudCalls();
+      }
+    }
+
+    // ✅ Load data when page opens
+    window.onload = displayFraudCalls;
+  </script>
+</head>
+<body class="bg-gradient-to-br from-indigo-900 via-slate-100 to-white min-h-screen font-sans text-gray-800">
+
+  <!-- Header -->
+  <header class="bg-indigo-950 text-white shadow-lg">
+    <div class="flex items-center justify-between px-6 py-5 max-w-7xl mx-auto">
+      <div class="flex items-center space-x-60">
+        <img src="picture1.jpg" alt="Logo" class="w-50 h-14 object-cover rounded-full shadow-md" />
+        <h1 class="text-5xl font-extrabold tracking-wide">e-Smart Caller</h1>
+      </div>
+      <a href="about.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-full font-semibold shadow transition">
+        About Us
+      </a>
+    </div>
+
+    <div class="py-8 text-center">
+      <h2 class="text-4xl font-bold mb-4">📋 Fraud Calls List</h2>
+      <div class="flex justify-center gap-4 flex-wrap">
+        <a href="add_fraud_calls.html" class="bg-green-500 hover:bg-green-600 text-white text-lg px-6 py-2 rounded-full shadow-lg transition">
+          ➕ Add New
+        </a>
+        <a href="view_fraud_calls.html" class="bg-blue-500 hover:bg-blue-600 text-white text-lg px-6 py-2 rounded-full shadow-lg transition">
+          🔁 Refresh List
+        </a>
+      </div>
+      <p class="mt-2 text-sm italic">Logged in as: <span id="loggedInEmail"></span></p>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="max-w-7xl mx-auto px-6 py-12">
+    <div class="bg-white bg-opacity-90 backdrop-blur-lg rounded-2xl shadow-xl p-8 border border-slate-200">
+      <h3 class="text-2xl font-bold mb-6 text-center text-indigo-800">📞 Stored Fraud Call Records</h3>
+
+      <div class="overflow-x-auto rounded-lg">
+        <table class="min-w-full bg-white border border-gray-300 text-sm md:text-base">
+          <thead class="bg-slate-200 text-gray-700">
+            <tr>
+              <th class="py-3 px-4 text-left">Phone</th>
+              <th class="py-3 px-4 text-left">Scam Type</th>
+              <th class="py-3 px-4 text-left">Description</th>
+              <th class="py-3 px-4 text-left">Date</th>
+              <th class="py-3 px-4 text-left">Location</th>
+              <th class="py-3 px-4 text-center">Reports</th>
+              <th class="py-3 px-4 text-center">Action</th>
+            </tr>
+          </thead>
+          <tbody id="fraudCallsTableBody" class="text-gray-700">
+            <!-- Populated by JS -->
+          </tbody>
+        </table>
+      </div>
+
+      <!-- Back Button -->
+      <div class="text-center mt-10">
+        <a href="index.html" class="inline-block bg-indigo-700 hover:bg-indigo-800 text-white px-6 py-3 rounded-full text-lg shadow-md transition">
+          🏠 Back to Home
+        </a>
+      </div>
+    </div>
+  </main>
+
+</body>
+</html>

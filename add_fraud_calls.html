@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Add Fraud Call</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-gradient-to-br from-indigo-900 via-slate-100 to-white min-h-screen font-sans text-gray-800">
+
+  <!-- Header with About Us Button -->
+  <header class="bg-indigo-950 text-white shadow-lg">
+    <div class="flex items-center justify-between px-6 py-5 max-w-7xl mx-auto">
+      <div class="flex items-center space-x-60">
+        <img src="Picture1.jpg" alt="Logo" class="w-50 h-14 object-cover rounded-full shadow-md" />
+        <h1 class="text-5xl font-extrabold tracking-wide">e-Smart Caller</h1>
+      </div>
+      <a href="about.html" class="bg-indigo-600 hover:bg-indigo-700 text-white px-5 py-2 rounded-full font-semibold shadow transition">
+        About Us
+      </a>
+    </div>
+
+    <div class="py-8 text-center">
+      <h2 class="text-4xl font-bold mb-4">➕ Add New Fraud Call</h2>
+      <p class="mt-2 text-sm italic">Logged in as: <span id="loggedInEmail"></span></p>
+    </div>
+  </header>
+
+  <!-- Main Form Section -->
+  <main class="max-w-3xl mx-auto px-6 py-12 bg-white bg-opacity-90 backdrop-blur-lg rounded-2xl shadow-xl border border-slate-200">
+    <form id="fraudCallForm" class="space-y-6" onsubmit="return addFraudCall(event)">
+      <div>
+        <label for="phone_number" class="block mb-2 font-semibold">Phone Number</label>
+        <input type="text" 
+               id="phone_number" 
+               name="phone_number" 
+               required 
+               class="w-full px-4 py-2 border rounded" 
+               placeholder="Enter 10-digit phone number" 
+               pattern="^\d{10}$" 
+               title="Phone number must be exactly 10 digits" 
+               maxlength="10" />
+      </div>
+
+      <div>
+        <label for="scam_type" class="block mb-2 font-semibold">Scam Type</label>
+        <select id="scam_type" name="scam_type" required class="w-full px-4 py-2 border rounded">
+          <option value="" disabled selected>Select Scam Type</option>
+          <option value="Phishing">Phishing</option>
+          <option value="Lottery Scam">Lottery Scam</option>
+          <option value="Tech Support Scam">Tech Support Scam</option>
+          <option value="Investment Scam">Investment Scam</option>
+          <option value="Impersonation Scam">Impersonation Scam</option>
+          <option value="Debt Collection Scam">Debt Collection Scam</option>
+        </select>
+      </div>
+
+      <div>
+        <label for="description" class="block mb-2 font-semibold">Description</label>
+        <textarea id="description" name="description" required class="w-full px-4 py-2 border rounded" placeholder="Details about the scam..."></textarea>
+      </div>
+
+      <div>
+        <label for="date_added" class="block mb-2 font-semibold">Date</label>
+        <input type="date" id="date_added" name="date_added" required class="w-full px-4 py-2 border rounded" />
+      </div>
+
+      <div>
+        <label for="location" class="block mb-2 font-semibold">Location</label>
+        <input type="text" id="location" name="location" required class="w-full px-4 py-2 border rounded" placeholder="City, Country" />
+      </div>
+
+      <div class="text-center">
+        <button type="submit" class="bg-green-600 hover:bg-green-700 text-white px-8 py-3 rounded-full font-bold shadow-md transition">
+          Add Fraud Call
+        </button>
+      </div>
+    </form>
+
+    <div class="text-center mt-6">
+      <a href="view_fraud_calls.html" class="text-indigo-700 hover:underline">⬅️ View the Fraud Caller`s List</a>
+    </div>
+  </main>
+
+  <!-- Script for Form Submission -->
+  <script>
+    window.onload = () => {
+      const userEmail = localStorage.getItem('loggedInUser');
+      if (!userEmail) {
+        alert('You are not logged in! Redirecting to login page...');
+        window.location.href = 'login.html';
+        return;
+      }
+      document.getElementById('loggedInEmail').textContent = userEmail;
+    };
+
+    function addFraudCall(event) {
+      event.preventDefault();
+
+      const userEmail = localStorage.getItem('loggedInUser');
+      if (!userEmail) {
+        alert('You are not logged in! Redirecting to login page...');
+        window.location.href = 'login.html';
+        return false;
+      }
+
+      const phoneNumber = document.getElementById('phone_number').value.trim();
+      const scamType = document.getElementById('scam_type').value.trim();
+      const description = document.getElementById('description').value.trim();
+      const dateAdded = document.getElementById('date_added').value;
+      const location = document.getElementById('location').value.trim();
+
+      // Validate each field
+      if (!phoneNumber || !scamType || !description || !dateAdded || !location) {
+        alert('Please fill all fields before submitting.');
+        return false;
+      }
+
+      // Validate phone number format (exactly 10 digits)
+      const phonePattern = /^\d{10}$/;
+      if (!phonePattern.test(phoneNumber)) {
+        alert('❌ Phone number must be exactly 10 digits.');
+        return false;
+      }
+
+      // Create a new fraud call entry
+      const newCall = { phoneNumber, scamType, description, dateAdded, location };
+      const key = 'fraudCalls_' + userEmail;
+      const fraudCalls = JSON.parse(localStorage.getItem(key)) || [];
+      fraudCalls.push(newCall);
+      localStorage.setItem(key, JSON.stringify(fraudCalls));
+
+      alert('✅ Fraud call added successfully!');
+      // Redirect to the view page after a successful submission
+      window.location.href = 'view_fraud_calls.html';
+      return false;
+    }
+  </script>
+</body>
+</html>

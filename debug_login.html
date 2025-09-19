@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="en">
+<head><meta charset="UTF-8"><title>Debug Login</title></head>
+<body>
+  <input type="email" id="email" placeholder="Email"><br>
+  <button id="btn">Login</button>
+
+  <script>
+    document.getElementById('btn').addEventListener('click', () => {
+      console.log('Button clicked');
+      const email = document.getElementById('email').value.trim().toLowerCase();
+      console.log('Email:', email);
+      if (!email) return console.log('No email');
+      localStorage.setItem('loggedInUser', email);
+      console.log('Redirecting...');
+      window.location.href = 'index.html';
+    });
+  </script>
+</body>
+</html>
